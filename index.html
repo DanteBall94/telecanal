@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Telecanal</title>
+
+<script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Segoe UI, Arial, sans-serif;
+}
+
+body{
+    background:#0f0f0f;
+    color:#fff;
+}
+
+header{
+    height:70px;
+    background:#181818;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:0 20px;
+    border-bottom:1px solid #2a2a2a;
+}
+
+.logo img{height:45px;}
+
+.live{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    font-size:13px;
+    color:#ccc;
+}
+
+.live::before{
+    content:"";
+    width:9px;
+    height:9px;
+    background:red;
+    border-radius:50%;
+}
+
+#clock{font-size:13px;color:#999;}
+
+.player{background:black;}
+
+video{
+    width:100%;
+    height:calc(100vh - 140px);
+    background:black;
+}
+
+.controls{
+    display:flex;
+    justify-content:center;
+    gap:10px;
+    padding:12px;
+    background:#181818;
+}
+
+button{
+    background:#2a2a2a;
+    color:white;
+    border:none;
+    padding:10px 14px;
+    border-radius:5px;
+    cursor:pointer;
+}
+
+button:hover{background:#3a3a3a;}
+
+footer{
+    height:50px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    color:#777;
+    font-size:13px;
+    border-top:1px solid #2a2a2a;
+}
+
+a{color:#8bdc65;text-decoration:none;}
+</style>
+</head>
+
+<body>
+
+<header>
+    <div class="logo">
+        <img src="Telecanal_-_2011_logo_(3D_variant).png" alt="logo">
+    </div>
+    <div class="live">EN VIVO</div>
+    <div id="clock"></div>
+</header>
+
+<div class="player" id="playerBox">
+    <video id="video" autoplay muted playsinline controls></video>
+</div>
+
+<div class="controls">
+    <button onclick="enterFullscreen()">Pantalla completa</button>
+    <button onclick="startRecording()">Grabar</button>
+    <button onclick="stopRecording()">Detener</button>
+    <button onclick="downloadRecording()">Descargar</button>
+</div>
+
+<footer>
+    <a href="https://www.youtube.com/@Dante_Media" target="_blank">Creador Dante Media</a>
+</footer>
+
+<script>
+const video = document.getElementById('video');
+const src = 'https://tr.live.clarovtrcdn.vtrplay.com/telecanalsdchi/vxfmt=dp/playlist.m3u8?device_profile=STB_HLS_VCAS_LIVE_HD';
+
+let recorder;
+let chunks = [];
+
+if (Hls.isSupported()) {
+    const hls = new Hls();
+    hls.loadSource(src);
+    hls.attachMedia(video);
+    hls.on(Hls.Events.MANIFEST_PARSED, () => video.play().catch(()=>{}));
+} else {
+    video.src = src;
+}
+
+function enterFullscreen(){
+    const box = document.getElementById("playerBox");
+    box.requestFullscreen?.() || box.webkitRequestFullscreen?.();
+}
+
+function updateClock(){
+    document.getElementById('clock').textContent =
+    new Date().toLocaleTimeString('es-CL');
+}
+setInterval(updateClock,1000);updateClock();
+
+function startRecording(){
+    const stream = video.captureStream();
+    recorder = new MediaRecorder(stream);
+    chunks = [];
+    recorder.ondataavailable = e => chunks.push(e.data);
+    recorder.onstop = () => {
+        window.recordedBlob = new Blob(chunks,{type:'video/webm'});
+    };
+    recorder.start();
+}
+
+function stopRecording(){
+    recorder?.state!=="inactive" && recorder.stop();
+}
+
+function downloadRecording(){
+    if(!window.recordedBlob) return;
+    const url = URL.createObjectURL(window.recordedBlob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = "grabacion.webm";
+    a.click();
+}
+</script>
+
+</body>
+</html>
